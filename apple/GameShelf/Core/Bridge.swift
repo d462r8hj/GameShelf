@@ -96,8 +96,14 @@ enum Keychain {
 enum Paths {
   /// The Documents folder, visible in the Files app: saves can be copied out and
   /// BIOS files dropped into "system".
+  /// On the Mac: ~/Library/Application Support/GameShelf, shared with the desktop app.
   static let data: URL = {
-    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    #if os(macOS)
+      let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("GameShelf", isDirectory: true)
+    #else
+      let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    #endif
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
   }()

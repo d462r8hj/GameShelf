@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds gameshelf-core for iOS, generates the UniFFI Swift bindings and
+# Builds gameshelf-core for iOS and macOS, generates the UniFFI Swift bindings and
 # bundles everything as a local Swift package:
 #
 #   generated/GameShelfCorePackage/
@@ -8,8 +8,9 @@
 #     Sources/GameShelfCore/gameshelf_core.swift
 #
 # Usage:
-#   ./build-xcframework.sh           # iOS device + iOS simulator
-#   ./build-xcframework.sh --device  # iOS device only (quicker)
+#   ./build-xcframework.sh               # iOS device + simulator + macOS
+#   ./build-xcframework.sh --device      # iOS device only (quicker)
+#   ./build-xcframework.sh --macos-only  # macOS only
 #
 # Same layout as IronNote's and GiroCrab's build-xcframework.sh.
 # Requirements: Xcode, rustup with aarch64-apple-ios and aarch64-apple-ios-sim.
@@ -19,9 +20,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 DEVICE_ONLY=0
+MACOS_ONLY=0
 for arg in "$@"; do
   case "$arg" in
     --device) DEVICE_ONLY=1 ;;
+    --macos-only) MACOS_ONLY=1 ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
@@ -35,14 +38,20 @@ if command -v rustup >/dev/null 2>&1; then
 fi
 # The iPod touch 7 ends at iOS 15.
 export IPHONEOS_DEPLOYMENT_TARGET=15.0
+# The Mac app uses SwiftUI from macOS 14 (like IronNote).
+export MACOSX_DEPLOYMENT_TARGET=14.0
 
 CRATE=gameshelf_core
 FFI_MODULE=gameshelf_coreFFI
 TARGET_DIR="$ROOT/target/apple"
 OUT="$ROOT/generated/GameShelfCorePackage"
 
-TARGETS=(aarch64-apple-ios)
-[[ $DEVICE_ONLY -eq 1 ]] || TARGETS+=(aarch64-apple-ios-sim)
+if [[ $MACOS_ONLY -eq 1 ]]; then
+  TARGETS=(aarch64-apple-darwin)
+else
+  TARGETS=(aarch64-apple-ios)
+  [[ $DEVICE_ONLY -eq 1 ]] || TARGETS+=(aarch64-apple-ios-sim aarch64-apple-darwin)
+fi
 
 if command -v rustup >/dev/null 2>&1; then
   installed="$(rustup target list --installed)"
@@ -60,7 +69,7 @@ echo "==> Building uniffi-bindgen-swift"
 "$CARGO" build -p uniffi-bindgen --bin uniffi-bindgen-swift --release --target-dir "$TARGET_DIR"
 BINDGEN="$TARGET_DIR/release/uniffi-bindgen-swift"
 
-DEVICE_LIB="$TARGET_DIR/aarch64-apple-ios/release/lib$CRATE.a"
+DEVICE_LIB="$TARGET_DIR/${TARGETS[0]}/release/lib$CRATE.a"
 GEN="$TARGET_DIR/swift-gen"
 rm -rf "$GEN"
 mkdir -p "$GEN/Headers" "$GEN/Sources"
@@ -74,10 +83,10 @@ echo "==> Creating XCFramework"
 STAGE="$TARGET_DIR/GameShelfCorePackage.staging"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/Sources/GameShelfCore"
-XCF_ARGS=(-library "$DEVICE_LIB" -headers "$GEN/Headers")
-if [[ $DEVICE_ONLY -eq 0 ]]; then
-  XCF_ARGS+=(-library "$TARGET_DIR/aarch64-apple-ios-sim/release/lib$CRATE.a" -headers "$GEN/Headers")
-fi
+XCF_ARGS=()
+for t in "${TARGETS[@]}"; do
+  XCF_ARGS+=(-library "$TARGET_DIR/$t/release/lib$CRATE.a" -headers "$GEN/Headers")
+done
 xcodebuild -create-xcframework "${XCF_ARGS[@]}" -output "$STAGE/$FFI_MODULE.xcframework" >/dev/null
 cp "$GEN/Sources/"*.swift "$STAGE/Sources/GameShelfCore/"
 
@@ -88,7 +97,7 @@ import PackageDescription
 
 let package = Package(
     name: "GameShelfCorePackage",
-    platforms: [.iOS(.v15)],
+    platforms: [.iOS(.v15), .macOS(.v14)],
     products: [
         .library(name: "GameShelfCore", targets: ["GameShelfCore"]),
     ],

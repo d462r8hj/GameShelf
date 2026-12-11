@@ -54,12 +54,25 @@ final class Emulators: ObservableObject {
     let framework: String
   }
 
-  let installed: [InstalledCore]
+  @Published private(set) var installed: [InstalledCore] = []
   @Published private var revision = 0
+  /// Names of cores being downloaded right now (macOS).
+  @Published private(set) var downloading: Set<String> = []
 
-  private init() {
+  private init() { scan() }
+
+  /// Finds the cores: embedded frameworks on iOS, downloaded libraries on the Mac.
+  func scan() {
     let catalog = coreCatalog()
     var result: [InstalledCore] = []
+    #if os(macOS)
+      for descriptor in catalog {
+        let path = Self.coresFolder.appendingPathComponent(coreFileName(name: descriptor.name, target: .macosArm64)).path
+        if FileManager.default.fileExists(atPath: path) {
+          result.append(InstalledCore(descriptor: descriptor, path: path))
+        }
+      }
+    #endif
     if let url = Bundle.main.url(forResource: "cores", withExtension: "json"),
       let data = try? Data(contentsOf: url),
       let manifest = try? JSONDecoder().decode([ManifestEntry].self, from: data),
@@ -123,6 +136,49 @@ final class Emulators: ObservableObject {
     slugs.formUnion(["nes", "gb", "gbc"])
     return slugs.sorted()
   }
+
+  #if os(macOS)
+    /// Downloaded cores, shared with the desktop app: ~/Library/Application Support/GameShelf/cores.
+    static let coresFolder = Paths.data.appendingPathComponent("cores", isDirectory: true)
+
+    /// Cores the Mac can run (software rendering, up to the heavy tier).
+    var available: [CoreDescriptor] {
+      coresForDevice(target: .macosArm64, maxTier: .heavy)
+    }
+
+    func isInstalled(_ name: String) -> Bool { installed.contains { $0.descriptor.name == name } }
+
+    /// Downloads a core from the libretro buildbot and unpacks it into the cores folder.
+    func download(_ name: String) async throws {
+      guard !downloading.contains(name) else { return }
+      downloading.insert(name)
+      defer { downloading.remove(name) }
+      guard let url = URL(string: coreDownloadUrl(name: name, target: .macosArm64)) else { return }
+      let (zip, response) = try await URLSession.shared.download(from: url)
+      guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+        throw CoreError.Invalid(detail: "Core \(name) nicht gefunden")
+      }
+      let folder = Self.coresFolder
+      try await Task.detached {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let unzip = Process()
+        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        unzip.arguments = ["-x", "-k", zip.path, folder.path]
+        try unzip.run()
+        unzip.waitUntilExit()
+        try? FileManager.default.removeItem(at: zip)
+        guard unzip.terminationStatus == 0 else { throw CoreError.Invalid(detail: "Core \(name) nicht entpackt") }
+      }.value
+      scan()
+    }
+
+    /// The first catalog core for a game's platform that is not downloaded yet.
+    func suggestedDownload(for game: Game) -> CoreDescriptor? {
+      guard !game.multiFile else { return nil }
+      let slug = game.platformSlug.lowercased()
+      return available.first { $0.platforms.contains(slug) && !isInstalled($0.name) }
+    }
+  #endif
 
   private func key(_ slug: String) -> String { "emulator.\(slug.lowercased())" }
 }

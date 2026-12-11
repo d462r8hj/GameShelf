@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: de.raphaelhenkel
   deploymentTarget:
     iOS: "15.0"
+    macOS: "14.0"
   createIntermediateGroups: true
   developmentLanguage: de
 settings:
@@ -90,3 +91,51 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         ENABLE_USER_SCRIPT_SANDBOXING: false
         LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks"]
+
+  # macOS: native SwiftUI app (like IronNote's), sharing the iOS app's core
+  # services, save sync, controller input and emulator runner. RetroArch cores
+  # are downloaded at run time into Application Support.
+  GameShelfMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: GameShelfMac
+      - path: GameShelf/Core
+      - path: GameShelf/Services
+      - path: GameShelf/Input
+      - path: GameShelf/Components/Covers.swift
+      - path: GameShelf/Player/GameRunner.swift
+      - path: GameShelf/Player/GameScreenView.swift
+    dependencies:
+      - package: GameShelfCore
+        product: GameShelfCore
+    info:
+      path: GameShelfMac/Info.plist
+      properties:
+        CFBundleName: GameShelf
+        CFBundleDisplayName: GameShelf
+        CFBundleDevelopmentRegion: de
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.games
+        LSMinimumSystemVersion: "14.0"
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: GameShelf verbindet sich mit deinem RomM-Server im lokalen Netzwerk.
+        GCSupportsControllerUserInteraction: true
+    settings:
+      base:
+        PRODUCT_NAME: GameShelf
+        PRODUCT_BUNDLE_IDENTIFIER: de.raphaelhenkel.GameShelf
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: false
+        # Ad-hoc signed, no sandbox and no hardened runtime: the app loads
+        # RetroArch cores it downloads itself.
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: false
+        ENABLE_APP_SANDBOX: false
+        SWIFT_VERSION: "5.0"

@@ -67,13 +67,19 @@ jobs:
           path: ${{ env.ASSET }}
 
   macos:
-    name: macOS arm64
+    name: macOS arm64 (SwiftUI)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
-      - run: desktop/macos/bundle.sh
+      - run: brew install xcodegen
+      # Native SwiftUI app (apple/GameShelfMac), not the big-screen Rust app.
+      - run: apple/package-macos-app.sh
+        env:
+          GAMESHELF_MACOS_ONLY: "1"
       - name: Package
         run: |
           name=GameShelf-${GITHUB_REF_NAME#v}-macos-arm64

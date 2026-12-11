@@ -44,8 +44,10 @@ The model (`ServerKind`, string ids) and `ServerClient` dispatch are prepared; e
 
 ## Desktop app (`desktop/`)
 
-- Native shells like the other projects (GTK 4 on Linux, WinUI 3 on Windows, SwiftUI on macOS) once the
-  big-screen egui app has settled; it stays as the Steam / game-mode front end.
+- Native GUI first, like IronNote: macOS is done (SwiftUI, `apple/GameShelfMac`). Next: GTK 4 / libadwaita on
+  Linux and WinUI 3 on Windows (C ABI with JSON requests like `ironnote-ffi`), following GiroCrab/DESIGN.md.
+  The egui app stays as the Steam game-mode / controller front end.
+- Mac: controller navigation in the sidebar and grid (the iOS NavLayer), a player window of its own.
 - Secrets in the system keyring instead of `secrets.json` (mode 600).
 - Flatpak for Linux, MSI for Windows, notarised DMG for macOS.
 - Steam artwork (grid, hero, logo) for the library entry; Steam Input default layout.

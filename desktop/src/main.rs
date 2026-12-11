@@ -72,10 +72,11 @@ fn main() -> eframe::Result {
 
 fn icon() -> egui::IconData {
     // macOS shows the window icon in the Dock: use the rounded macOS shape there.
-    #[cfg(target_os = "macos")]
-    let bytes = include_bytes!("../../docs/icon-macos.png").as_slice();
-    #[cfg(not(target_os = "macos"))]
-    let bytes = include_bytes!("../../docs/icon.png").as_slice();
+    let bytes = if cfg!(target_os = "macos") {
+        include_bytes!("../../docs/icon-macos.png").as_slice()
+    } else {
+        include_bytes!("../../docs/icon.png").as_slice()
+    };
     let image = image::load_from_memory(bytes)
         .map(|i| i.thumbnail(256, 256).to_rgba8())
         .ok();

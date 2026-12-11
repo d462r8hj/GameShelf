@@ -3,24 +3,6 @@ import SwiftUI
 import UIKit
 
 /// The emulator's picture: a layer with sharp (nearest neighbour) scaling.
-final class GameScreenView: UIView {
-  override init(frame: CGRect) {
-    super.init(frame: frame)
-    backgroundColor = .black
-    layer.magnificationFilter = .nearest
-    layer.contentsGravity = .resizeAspect
-  }
-
-  required init?(coder: NSCoder) { fatalError() }
-
-  func show(_ image: CGImage) {
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    layer.contents = image
-    CATransaction.commit()
-  }
-}
-
 private struct GameScreen: UIViewRepresentable {
   let runner: GameRunner
 

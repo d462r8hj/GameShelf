@@ -12,7 +12,8 @@ the games.
 | iPhone, iPad, iPod touch (iOS 15+) | [`apple/`](apple/) | first version: SwiftUI, Liquid Glass on iOS 26 |
 | Rust core: model, RomM client, library and save sync rules, core catalog, emulation | [`gameshelf-core/`](gameshelf-core/) | done, `cargo test` |
 | libretro frontend (runs RetroArch cores), platform-neutral | [`gameshelf-libretro/`](gameshelf-libretro/) | done |
-| Linux x86_64 (Steam Deck, Steam Machine), Linux arm64 (Steam Frame), Windows, macOS | [`desktop/`](desktop/) | first version: big-screen app for the controller (egui), joins the Steam library |
+| macOS 14+ | [`apple/GameShelfMac/`](apple/GameShelfMac/) | native SwiftUI app (sidebar, grid, details, Settings window), shares the iOS app's services; cores downloaded at run time |
+| Linux x86_64 (Steam Deck, Steam Machine), Linux arm64 (Steam Frame), Windows | [`desktop/`](desktop/) | big-screen app for the controller and Steam's game mode (egui); native GTK 4 and WinUI 3 apps planned |
 | Android | – | planned, on the same core (see [BACKLOG.md](BACKLOG.md)) |
 
 Languages: German (English to follow).
@@ -91,7 +92,7 @@ For simulator tests, `-addServer "Name|http://host:8080|user|password"` sets up 
 
 ```bash
 cargo run --release -p gameshelf-desktop          # window; --fullscreen for the TV look
-desktop/macos/bundle.sh --install                 # GameShelf.app with the macOS icon → /Applications
+apple/package-macos-app.sh --install              # native Mac app (SwiftUI) → /Applications
 ```
 
 On Linux: `sudo apt install libasound2-dev libudev-dev` (Ubuntu) to build. The release archives carry

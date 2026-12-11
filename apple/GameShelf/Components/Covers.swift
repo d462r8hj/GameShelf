@@ -1,15 +1,36 @@
 import GameShelfCore
 import ImageIO
 import SwiftUI
-import UIKit
+
+#if os(iOS)
+  import UIKit
+  typealias PlatformImage = UIImage
+  extension Image {
+    init(platformImage: PlatformImage) { self.init(uiImage: platformImage) }
+  }
+  extension PlatformImage {
+    convenience init(cgImageScaled image: CGImage) { self.init(cgImage: image) }
+  }
+#else
+  import AppKit
+  typealias PlatformImage = NSImage
+  extension Image {
+    init(platformImage: PlatformImage) { self.init(nsImage: platformImage) }
+  }
+  extension PlatformImage {
+    convenience init(cgImageScaled image: CGImage) {
+      self.init(cgImage: image, size: NSSize(width: image.width, height: image.height))
+    }
+  }
+#endif
 
 /// Loads and caches images (covers, badges, logos) with the server's auth headers.
 @MainActor
 final class ImageLoader {
   static let shared = ImageLoader()
 
-  private let cache = NSCache<NSString, UIImage>()
-  private var inflight: [String: Task<UIImage?, Never>] = [:]
+  private let cache = NSCache<NSString, PlatformImage>()
+  private var inflight: [String: Task<PlatformImage?, Never>] = [:]
   private let session: URLSession
 
   private init() {
@@ -22,17 +43,17 @@ final class ImageLoader {
     cache.countLimit = 150
   }
 
-  func cached(_ url: URL, maxPixel: CGFloat) -> UIImage? {
+  func cached(_ url: URL, maxPixel: CGFloat) -> PlatformImage? {
     cache.object(forKey: "\(Int(maxPixel))|\(url.absoluteString)" as NSString)
   }
 
-  func image(for url: URL, maxPixel: CGFloat = 400) async -> UIImage? {
+  func image(for url: URL, maxPixel: CGFloat = 400) async -> PlatformImage? {
     let key = "\(Int(maxPixel))|\(url.absoluteString)"
     if let image = cache.object(forKey: key as NSString) { return image }
     if let task = inflight[key] { return await task.value }
     let headers = Servers.shared.headers(for: url)
     let session = session
-    let task = Task<UIImage?, Never> {
+    let task = Task<PlatformImage?, Never> {
       var request = URLRequest(url: url)
       headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
       guard let (data, response) = try? await session.data(for: request),
@@ -48,7 +69,7 @@ final class ImageLoader {
   }
 
   /// Decodes at the needed size only: the iPod touch has 2 GB of memory.
-  nonisolated static func downsample(_ data: Data, maxPixel: CGFloat) -> UIImage? {
+  nonisolated static func downsample(_ data: Data, maxPixel: CGFloat) -> PlatformImage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -56,9 +77,9 @@ final class ImageLoader {
       kCGImageSourceThumbnailMaxPixelSize: maxPixel,
     ]
     guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-      return UIImage(data: data)
+      return PlatformImage(data: data)
     }
-    return UIImage(cgImage: image)
+    return PlatformImage(cgImageScaled: image)
   }
 }
 
@@ -66,12 +87,12 @@ struct RemoteImage<Placeholder: View>: View {
   let url: URL?
   var maxPixel: CGFloat = 400
   @ViewBuilder let placeholder: () -> Placeholder
-  @State private var image: UIImage?
+  @State private var image: PlatformImage?
 
   var body: some View {
     Group {
       if let image {
-        Image(uiImage: image).resizable().interpolation(.medium)
+        Image(platformImage: image).resizable().interpolation(.medium)
       } else {
         placeholder()
       }

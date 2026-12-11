@@ -1,7 +1,12 @@
 import AVFoundation
 import GameShelfCore
 import QuartzCore
-import UIKit
+
+#if os(iOS)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 /// Drives an `EmulatorSession`: frames on a display link, emulation on its
 /// own queue (the Rust core runs each game on its own thread), video into a
@@ -46,8 +51,14 @@ final class GameRunner: ObservableObject {
   func start() {
     audio.start()
     Controllers.shared.inGame = true
-    let link = CADisplayLink(target: DisplayLinkTarget(self), selector: #selector(DisplayLinkTarget.tick(_:)))
-    link.preferredFramesPerSecond = 60
+    #if os(iOS)
+      let link = CADisplayLink(target: DisplayLinkTarget(self), selector: #selector(DisplayLinkTarget.tick(_:)))
+      link.preferredFramesPerSecond = 60
+    #else
+      guard let link = (NSScreen.main ?? NSScreen.screens.first)?
+        .displayLink(target: DisplayLinkTarget(self), selector: #selector(DisplayLinkTarget.tick(_:)))
+      else { return }
+    #endif
     link.add(to: .main, forMode: .common)
     displayLink = link
   }
@@ -109,7 +120,7 @@ final class GameRunner: ObservableObject {
     let frames = Int(owed)
     owed -= Double(frames)
     busy = true
-    let buttons = Controllers.shared.buttons().union(touchButtons).rawValue
+    let buttons = Controllers.shared.buttons().union(touchButtons).union(KeyboardInput.buttons()).rawValue
     let session = session
     let audio = audio
     queue.async { [weak self] in
@@ -191,8 +202,10 @@ final class AudioOutput: @unchecked Sendable {
   }
 
   func start() {
-    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
-    try? AVAudioSession.sharedInstance().setActive(true)
+    #if os(iOS)
+      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+      try? AVAudioSession.sharedInstance().setActive(true)
+    #endif
     if !engine.isRunning { try? engine.start() }
   }
 
@@ -200,7 +213,9 @@ final class AudioOutput: @unchecked Sendable {
 
   func stop() {
     engine.stop()
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    #if os(iOS)
+      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    #endif
   }
 
   /// Interleaved stereo samples from one emulated frame.
