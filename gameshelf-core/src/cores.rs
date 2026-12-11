@@ -31,6 +31,7 @@ pub enum CoreTarget {
     IosArm64,
     MacosArm64,
     LinuxX86_64,
+    LinuxArm64,
     WindowsX86_64,
     AndroidArm64,
 }
@@ -233,6 +234,27 @@ pub fn cores_for_platform(slug: String) -> Vec<CoreDescriptor> {
         .collect()
 }
 
+impl CoreTarget {
+    /// The target this program was built for, if the buildbot has cores for it.
+    pub fn current() -> Option<CoreTarget> {
+        if cfg!(target_os = "ios") {
+            Some(CoreTarget::IosArm64)
+        } else if cfg!(target_os = "android") {
+            Some(CoreTarget::AndroidArm64)
+        } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            Some(CoreTarget::MacosArm64)
+        } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            Some(CoreTarget::LinuxX86_64)
+        } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+            Some(CoreTarget::LinuxArm64)
+        } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+            Some(CoreTarget::WindowsX86_64)
+        } else {
+            None
+        }
+    }
+}
+
 /// The core's address on the libretro buildbot (nightly), as a zip.
 #[uniffi::export]
 pub fn core_download_url(name: String, target: CoreTarget) -> String {
@@ -242,6 +264,7 @@ pub fn core_download_url(name: String, target: CoreTarget) -> String {
         CoreTarget::IosArm64 => "apple/ios-arm64",
         CoreTarget::MacosArm64 => "apple/osx/arm64",
         CoreTarget::LinuxX86_64 => "linux/x86_64",
+        CoreTarget::LinuxArm64 => "linux/aarch64",
         CoreTarget::WindowsX86_64 => "windows/x86_64",
         CoreTarget::AndroidArm64 => "android/latest/arm64-v8a",
     };
@@ -262,7 +285,7 @@ pub fn core_file_name(name: String, target: CoreTarget) -> String {
         }
         CoreTarget::IosArm64 => format!("{name}_libretro_ios.dylib"),
         CoreTarget::MacosArm64 => format!("{name}_libretro.dylib"),
-        CoreTarget::LinuxX86_64 => format!("{name}_libretro.so"),
+        CoreTarget::LinuxX86_64 | CoreTarget::LinuxArm64 => format!("{name}_libretro.so"),
         CoreTarget::WindowsX86_64 => format!("{name}_libretro.dll"),
         CoreTarget::AndroidArm64 => format!("{name}_libretro_android.so"),
     }
@@ -302,6 +325,10 @@ mod tests {
         assert_eq!(
             core_download_url("mgba".into(), CoreTarget::LinuxX86_64),
             "https://buildbot.libretro.com/nightly/linux/x86_64/latest/mgba_libretro.so.zip"
+        );
+        assert_eq!(
+            core_download_url("mgba".into(), CoreTarget::LinuxArm64),
+            "https://buildbot.libretro.com/nightly/linux/aarch64/latest/mgba_libretro.so.zip"
         );
     }
 }

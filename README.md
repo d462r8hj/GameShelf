@@ -12,7 +12,8 @@ the games.
 | iPhone, iPad, iPod touch (iOS 15+) | [`apple/`](apple/) | first version: SwiftUI, Liquid Glass on iOS 26 |
 | Rust core: model, RomM client, library and save sync rules, core catalog, emulation | [`gameshelf-core/`](gameshelf-core/) | done, `cargo test` |
 | libretro frontend (runs RetroArch cores), platform-neutral | [`gameshelf-libretro/`](gameshelf-libretro/) | done |
-| Android, Linux, Windows, macOS | – | planned, on the same core (see [BACKLOG.md](BACKLOG.md)) |
+| Linux x86_64 (Steam Deck, Steam Machine), Linux arm64 (Steam Frame), Windows, macOS | [`desktop/`](desktop/) | first version: big-screen app for the controller (egui), joins the Steam library |
+| Android | – | planned, on the same core (see [BACKLOG.md](BACKLOG.md)) |
 
 Languages: German (English to follow).
 
@@ -85,6 +86,21 @@ On iOS 15 devices Xcode 26+ cannot run the app from Xcode; install the built app
 `ideviceinstaller install build/…/GameShelf.app` (libimobiledevice) instead.
 
 For simulator tests, `-addServer "Name|http://host:8080|user|password"` sets up a server at launch (Debug only).
+
+### Desktop (Linux, Windows, macOS)
+
+```bash
+cargo run --release -p gameshelf-desktop          # window; --fullscreen for the TV look
+desktop/macos/bundle.sh --install                 # GameShelf.app with the macOS icon → /Applications
+```
+
+On Linux: `sudo apt install libasound2-dev libudev-dev` (Ubuntu) to build. The release archives carry
+`install.sh`, which installs into `~/.local` and adds GameShelf to the Steam library (`steamos-add-to-steam` on
+SteamOS). Inside Steam's game mode it starts in full screen. The desktop app downloads RetroArch cores from the
+buildbot when a game needs them, up to the `Heavy` tier (no hardware rendering yet).
+
+Releases: pushing a tag `vX.Y.Z` builds Linux x86_64 / arm64, Windows and macOS and publishes them
+(`.github/workflows/release.yml`).
 
 ## License
 

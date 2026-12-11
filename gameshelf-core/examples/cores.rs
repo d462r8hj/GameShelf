@@ -13,6 +13,7 @@ fn main() {
         "ios" => CoreTarget::IosArm64,
         "macos" => CoreTarget::MacosArm64,
         "linux" => CoreTarget::LinuxX86_64,
+        "linux-arm64" => CoreTarget::LinuxArm64,
         "windows" => CoreTarget::WindowsX86_64,
         "android" => CoreTarget::AndroidArm64,
         other => panic!("unknown target {other}"),

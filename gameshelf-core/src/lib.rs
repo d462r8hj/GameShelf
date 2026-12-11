@@ -17,6 +17,8 @@ mod error;
 mod hash;
 mod http;
 mod model;
+#[cfg(feature = "native-http")]
+mod native;
 mod romm;
 mod store;
 mod sync;
@@ -24,9 +26,12 @@ mod sync;
 pub use client::{ServerClient, normalize_server_url, save_file_hash};
 pub use cores::*;
 pub use emu::{AvInfo, CoreOption, EmulatorKind, EmulatorSession, LibretroCoreInfo, VideoFrame};
+pub use emu::{button, native_system_for_file};
 pub use error::CoreError;
 pub use http::{HttpHeader, HttpRequest, HttpResponse, HttpTransport};
 pub use model::*;
+#[cfg(feature = "native-http")]
+pub use native::NativeTransport;
 pub use store::{GameLibrary, ServerStore};
 pub use sync::{SaveSyncAction, plan_save_sync};
 

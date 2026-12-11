@@ -1,5 +1,5 @@
 [workspace]
-members = ["gameshelf-core", "gameshelf-libretro", "uniffi-bindgen"]
+members = ["gameshelf-core", "gameshelf-libretro", "desktop", "uniffi-bindgen"]
 resolver = "3"
 
 [workspace.package]

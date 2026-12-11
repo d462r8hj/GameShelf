@@ -24,6 +24,7 @@ use crate::model::System;
 /// Bit `n` of a button mask is libretro joypad id `n`.
 pub mod button {
     pub const B: u32 = 1 << 0;
+    pub const Y: u32 = 1 << 1;
     pub const SELECT: u32 = 1 << 2;
     pub const START: u32 = 1 << 3;
     pub const UP: u32 = 1 << 4;
@@ -31,6 +32,13 @@ pub mod button {
     pub const LEFT: u32 = 1 << 6;
     pub const RIGHT: u32 = 1 << 7;
     pub const A: u32 = 1 << 8;
+    pub const X: u32 = 1 << 9;
+    pub const L: u32 = 1 << 10;
+    pub const R: u32 = 1 << 11;
+    pub const L2: u32 = 1 << 12;
+    pub const R2: u32 = 1 << 13;
+    pub const L3: u32 = 1 << 14;
+    pub const R3: u32 = 1 << 15;
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

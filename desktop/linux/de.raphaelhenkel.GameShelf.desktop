@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=GameShelf
+Comment=Spiele aus deiner RomM-Bibliothek spielen
+Exec=gameshelf
+Icon=de.raphaelhenkel.GameShelf
+Categories=Game;Emulator;
+Keywords=RomM;Emulator;RetroArch;Retro;
+StartupWMClass=de.raphaelhenkel.GameShelf
