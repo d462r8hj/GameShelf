@@ -1,0 +1,11 @@
+target/
+generated/
+build/
+DerivedData/
+.build/
+dist/
+.DS_Store
+*.xcodeproj/
+xcuserdata/
+# Imported RetroArch cores (apple/import-cores.sh): not redistributed in the repository.
+apple/Cores/

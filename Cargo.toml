@@ -1,0 +1,35 @@
+[workspace]
+members = ["gameshelf-core", "gameshelf-libretro", "uniffi-bindgen"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/d462r8hj/GameShelf"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = "s"
+strip = "symbols"
+
+# The emulators run 60 frames a second on an A10 (iPod touch 7): optimise them for speed.
+[profile.release.package.tetanes-core]
+opt-level = 3
+
+[profile.release.package.mizu-core]
+opt-level = 3
+
+[profile.release.package.gameshelf-core]
+opt-level = 3
+
+# Debug builds of the emulators are far too slow to play.
+[profile.dev.package.tetanes-core]
+opt-level = 3
+
+[profile.dev.package.mizu-core]
+opt-level = 3

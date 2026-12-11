@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    name: Rust core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p gameshelf-core -p gameshelf-libretro --all-targets -- -D warnings
+      - run: cargo test -p gameshelf-core -p gameshelf-libretro
+
+  ios:
+    name: iOS app
+    runs-on: macos-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+      - run: brew install xcodegen
+      - run: ./build-xcframework.sh
+      - run: cd apple && xcodegen generate
+      - run: >
+          xcodebuild -project apple/GameShelf.xcodeproj -scheme GameShelf
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

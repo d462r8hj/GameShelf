@@ -1,0 +1,15 @@
+[package]
+name = "gameshelf-libretro"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A minimal libretro frontend: loads a RetroArch core and runs it frame by frame"
+
+[dependencies]
+libloading = "0.9"
+thiserror = "2"
+
+# The libretro API is C: this crate is the one place with `unsafe`, behind a safe API.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
